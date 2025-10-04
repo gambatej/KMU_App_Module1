@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Key Injection Module - TNG</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Libraries for PDF and Excel generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .form-container {
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        .module-card {
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+        .module-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(30, 136, 229, 0.2), 0 4px 6px -4px rgba(30, 136, 229, 0.2);
+        }
+        /* Custom scrollbar for better aesthetics */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #e0f2fe; /* sky-100 */
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #7dd3fc; /* sky-300 */
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #38bdf8; /* sky-400 */
+        }
+        /* Fixed height for the reader ID table container */
+        .table-fixed-height {
+            max-height: 390px; /* Approx height for 7 rows + header */
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body class="bg-sky-50 text-slate-800">
+
+    <!-- Login Screen -->
+    <div id="login-screen" class="w-full max-w-md p-8 space-y-8 min-h-screen flex flex-col justify-center">
+        <div class="text-center">
+            <svg class="mx-auto h-12 w-auto text-sky-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z" />
+            </svg>
+            <h1 class="mt-6 text-3xl font-bold tracking-tight text-slate-900">Key Injection Module</h1>
+            <p class="mt-2 text-sm text-slate-500">Secure Access Required</p>
+        </div>
+        <form id="login-form" class="mt-8 space-y-6 bg-white bg-opacity-60 form-container p-8 rounded-lg shadow-2xl">
+            <div class="rounded-md shadow-sm -space-y-px">
+                <div>
+                    <label for="username" class="sr-only">Username</label>
+                    <input id="username" name="username" type="text" required class="appearance-none rounded-none relative block w-full px-3 py-3 border border-slate-300 bg-white placeholder-slate-400 text-slate-900 rounded-t-md focus:outline-none focus:ring-sky-500 focus:border-sky-500 focus:z-10 sm:text-sm" placeholder="Username">
+                </div>
+                <div>
+                    <label for="password" class="sr-only">Password</label>
+                    <input id="password" name="password" type="password" required class="appearance-none rounded-none relative block w-full px-3 py-3 border border-slate-300 bg-white placeholder-slate-400 text-slate-900 rounded-b-md focus:outline-none focus:ring-sky-500 focus:border-sky-500 focus:z-10 sm:text-sm" placeholder="Password">
+                </div>
+            </div>
+
+            <p id="error-message" class="text-red-500 text-sm text-center hidden"></p>
+
+            <div>
+                <button type="submit" class="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-sky-600 hover:bg-sky-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-sky-500 transition duration-150 ease-in-out">
+                    Access Module
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Main Module Content (Dashboard) -->
+    <div id="module-dashboard" class="w-full min-h-screen hidden">
+        <!-- Sticky Header -->
+        <header class="sticky top-0 z-40 w-full bg-sky-100/80 backdrop-blur-md border-b border-sky-200">
+            <div class="max-w-6xl mx-auto px-4 sm:px-8 flex justify-between items-center h-20">
+                <div class="flex items-center gap-4">
+                    <img src="https://images.seeklogo.com/logo-png/53/3/touch-n-go-logo-png_seeklogo-534257.png" alt="Logo" class="h-10">
+                    <h1 class="text-2xl sm:text-3xl font-bold text-slate-900">Key Injection Module - Dashboard</h1>
+                </div>
+                <button id="logout-button" class="px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-sky-50 focus:ring-red-500 w-full sm:w-auto max-w-[120px]">
+                    Logout
+                </button>
+            </div>
+        </header>
+        <!-- Main Content -->
+        <main class="p-4 sm:p-8 max-w-6xl mx-auto">
+            <div class="bg-white bg-opacity-60 form-container p-6 sm:p-8 rounded-lg shadow-2xl">
+                <h2 class="text-xl font-semibold text-slate-800 mb-6">Welcome, Administrator</h2>
+                <!-- Module Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <!-- 1. Create Job -->
+                    <div id="create-job-card" class="module-card bg-white p-6 rounded-lg hover:bg-sky-50 cursor-pointer text-center shadow-lg">
+                        <div class="flex justify-center items-center h-16 w-16 mx-auto rounded-full bg-sky-500 text-white">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </div>
+                        <h3 class="mt-4 text-lg font-medium text-slate-900">Create Job</h3>
+                    </div>
+
+                    <!-- 2. KeySAM Zerorisation -->
+                    <div class="module-card bg-white p-6 rounded-lg hover:bg-sky-50 cursor-pointer text-center shadow-lg">
+                        <div class="flex justify-center items-center h-16 w-16 mx-auto rounded-full bg-sky-500 text-white">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                               <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </div>
+                        <h3 class="mt-4 text-lg font-medium text-slate-900">KeySAM Zerorisation</h3>
+                    </div>
+
+                    <!-- 3. KeySAM Job Status -->
+                    <div id="job-status-card" class="module-card bg-white p-6 rounded-lg hover:bg-sky-50 cursor-pointer text-center shadow-lg">
+                        <div class="flex justify-center items-center h-16 w-16 mx-auto rounded-full bg-sky-500 text-white">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                               <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                            </svg>
+                        </div>
+                        <h3 class="mt-4 text-lg font-medium text-slate-900">KeySAM Job Status</h3>
+                    </div>
+                    
+                    <!-- 4. Template Creation -->
+                     <div id="template-creation-card" class="module-card bg-white p-6 rounded-lg hover:bg-sky-50 cursor-pointer text-center shadow-lg">
+                        <div class="flex justify-center items-center h-16 w-16 mx-auto rounded-full bg-sky-500 text-white">
+                             <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                               <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                        </div>
+                        <h3 class="mt-4 text-lg font-medium text-slate-900">Template Creation</h3>
+                    </div>
+                    
+                    <!-- 5. SPID Creation -->
+                     <div id="spid-creation-card" class="module-card bg-white p-6 rounded-lg hover:bg-sky-50 cursor-pointer text-center shadow-lg">
+                        <div class="flex justify-center items-center h-16 w-16 mx-auto rounded-full bg-sky-500 text-white">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </div>
+                        <h3 class="mt-4 text-lg font-medium text-slate-900">SPID Creation</h3>
+                    </div>
+                    
+                    <!-- 6. Maintenance -->
+                     <div class="module-card bg-white p-6 rounded-lg hover:bg-sky-50 cursor-pointer text-center shadow-lg">
+                        <div class="flex justify-center items-center h-16 w-16 mx-auto rounded-full bg-sky-500 text-white">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0 3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                        </div>
+                        <h3 class="mt-4 text-lg font-medium text-slate-900">Maintenance</h3>
+                    </div>
+
+                    <!-- 7. Report -->
+                     <div class="module-card bg-white p-6 rounded-lg hover:bg-sky-50 cursor-pointer text-center shadow-lg">
+                        <div class="flex justify-center items-center h-16 w-16 mx-auto rounded-full bg-sky-500 text-white">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                        </div>
+                        <h3 class="mt-4 text-lg font-medium text-slate-900">Report</h3>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Create Job Screen -->
+    <div id="create-job-screen" class="w-full min-h-screen hidden">
+         <!-- Sticky Header -->
+         <header class="sticky top-0 z-40 w-full bg-sky-100/80 backdrop-blur-md border-b border-sky-200">
+            <div class="max-w-4xl mx-auto px-4 sm:px-8 flex justify-between items-center h-20">
+                <div class="flex items-center gap-4">
+                    <img src="https://images.seeklogo.com/logo-png/53/3/touch-n-go-logo-png_seeklogo-534257.png" alt="Logo" class="h-10">
+                    <h1 class="text-2xl sm:text-3xl font-bold text-slate-900">Key Injection Module - Create Job</h1>
+                </div>
+                <button class="home-button px-4 py-2 border border-transparent text-sm font-medium rounded-md text-slate-700 bg-slate-200 hover:bg-slate-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-sky-50 focus:ring-slate-400 w-full sm:w-auto max-w-[120px] flex items-center justify-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                      <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" />
+                    </svg>
+                    Home
+                </button>
+            </div>
+        </header>
+        <!-- Main Content -->
+        <main class="p-4 sm:p-8 max-w-4xl mx-auto">
+            <div class="bg-white bg-opacity-60 form-container p-6 sm:p-8 rounded-lg shadow-2xl">
+                <h2 class="text-xl font-semibold text-slate-800 mb-6 text-center">Select Job Type</h2>
+                <div class="flex flex-col md:flex-row justify-center items-stretch gap-8 mt-4">
+                    <!-- New Injection Card -->
+                    <div id="new-injection-card" class="module-card bg-white p-8 rounded-lg hover:bg-sky-50 cursor-pointer text-center flex-1 flex flex-col justify-center shadow-lg">
+                        <div class="flex justify-center items-center h-20 w-20 mx-auto rounded-full bg-green-500 text-white">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                            </svg>
+                        </div>
+                        <h3 class="mt-5 text-2xl font-medium text-slate-900">New Injection</h3>
+                        <p class="mt-2 text-sm text-slate-500">Start a new key injection process from scratch.</p>
+                    </div>
+                    <!-- Re-Injection Card -->
+                    <div class="module-card bg-white p-8 rounded-lg hover:bg-sky-50 cursor-pointer text-center flex-1 flex flex-col justify-center shadow-lg">
+                        <div class="flex justify-center items-center h-20 w-20 mx-auto rounded-full bg-blue-500 text-white">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M4 4l16 16" />
+                            </svg>
+                        </div>
+                        <h3 class="mt-5 text-2xl font-medium text-slate-900">Re-Injection</h3>
+                        <p class="mt-2 text-sm text-slate-500">Re-inject keys for an existing job or device.</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- New Injection Screen -->
+    <div id="new-injection-screen" class="w-full min-h-screen hidden">
+        <!-- Sticky Header -->
+        <header class="sticky top-0 z-40 w-full bg-sky-100/80 backdrop-blur-md border-b border-sky-200">
+            <div class="max-w-5xl mx-auto px-4 sm:px-8 flex justify-between items-center h-20">
+                 <div class="flex items-center gap-4">
+                    <img src="https://images.seeklogo.com/logo-png/53/3/touch-n-go-logo-png_seeklogo-534257.png" alt="Logo" class="h-10">
+                    <h1 class="text-2xl sm:text-3xl font-bold text-slate-900">Key Injection Module - New Injection</h1>
+                </div>
+                <button class="home-button px-4 py-2 border border-transparent text-sm font-medium rounded-md text-slate-700 bg-slate-200 hover:bg-slate-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-sky-50 focus:ring-slate-400 w-full sm:w-auto max-w-[120px] flex items-center justify-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                      <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" />
+                    </svg>
+                    Home
+                </button>
+            </div>
+        </header>
+         <!-- Main Content -->
+        <main class="p-4 sm:p-8 max-w-5xl mx-auto">
+            <div class="bg-white bg-opacity-60 form-container p-6 sm:p-8 rounded-lg shadow-2xl">
+                <!-- Select Template Section -->
+                <div class="pb-6 border-b border-slate-200">
+                    <h3 class="text-lg font-semibold text-slate-800 mb-4">Select Template</h3>
+                    <div class="flex items-center gap-4">
+                        <div class="flex-grow">
+                            <label for="new-injection-select-template" class="sr-only">Select Template</label>
+                            <select id="new-injection-select-template" class="block w-full px-3 py-2 border border-slate-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-sky-500 focus:border-sky-500 sm:text-sm">
+                                <!-- Options populated by JS -->
+                            </select>
+                        </div>
+                        <button type="button" id="new-injection-preview-template" class="px-4 py-2 border border-slate-300 text-sm font-medium rounded-md text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-400">
+                            Preview Template
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Reader ID Creation Section -->
+                <form id="reader-id-form" class="mt-6 space-y-6">
+                    <h3 class="text-lg font-semibold text-slate-800">Reader ID Creation</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+                        <!-- SPID -->
+                        <div>
+                            <label for="new-injection-select-spid" class="block text-sm font-medium text-slate-600">SPID (Service Provider ID)</label>
+                            <select id="new-injection-select-spid" required class="mt-1 block w-full px-3 py-2 border border-slate-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-sky-500 focus:border-sky-500 sm:text-sm">
+                                <!-- Options populated by JS -->
+                            </select>
+                        </div>
+                        <!-- Quantity -->
+                        <div>
+                            <label for="quantity" class="block text-sm font-medium text-slate-600">Quantity</label>
+                            <input type="number" id="quantity" min="1" required class="mt-1 block w-full px-3 py-2 border border-slate-300 bg-white rounded-md shadow-sm placeholder-slate-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500 sm:text-sm">
+                        </div>
+                        <!-- Terminal ID -->
+                        <div>
+                            <label class="block text-sm font-medium text-slate-600 mb-1">Terminal ID</label>
+                            <div id="terminal-id-container" class="flex items-center gap-2">
+                               <input type="text" maxlength="1" required class="multi-box-input w-10 h-10 text-center text-lg font-bold border border-slate-300 bg-white rounded-md shadow-sm uppercase placeholder-slate-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500">
+                               <input type="text" maxlength="1" required class="multi-box-input w-10 h-10 text-center text-lg font-bold border border-slate-300 bg-white rounded-md shadow-sm uppercase placeholder-slate-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500">
+                               <input type="text" maxlength="1" required class="multi-box-input w-10 h-10 text-center text-lg font-bold border border-slate-300 bg-white rounded-md shadow-sm uppercase placeholder-slate-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500">
+                            </div>
+                        </div>
+                        <!-- Location ID -->
+                         <div>
+                            <label class="block text-sm font-medium text-slate-600 mb-1">Location ID</label>
+                            <div id="location-id-container" class="flex items-center gap-2">
+                               <input type="text" maxlength="1" required class="multi-box-input w-10 h-10 text-center text-lg font-bold border border-slate-300 bg-white rounded-md shadow-sm uppercase placeholder-slate-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500">
+                               <input type="text" maxlength="1" required class="multi-box-input w-10 h-10 text-center text-lg font-bold border border-slate-300 bg-white rounded-md shadow-sm uppercase placeholder-slate-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500">
+                               <input type="text" maxlength="1" required class="multi-box-input w-10 h-10 text-center text-lg font-bold border border-slate-300 bg-white rounded-md shadow-sm uppercase placeholder-slate-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500">
+                            </div>
+                        </div>
+                        <!-- Machine Code -->
+                        <div class="md:col-span-2">
+                             <div class="flex items-center justify-between mb-1">
+                                <label class="block text-sm font-medium text-slate-600">Machine Code</label>
+                                <div class="flex items-center">
+                                    <input id="remember-machine-code-check" type="checkbox" checked class="h-4 w-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
+                                    <label for="remember-machine-code-check" class="ml-2 text-sm text-slate-700">Remember last code</label>
+                                </div>
+                            </div>
+                            <div id="machine-code-container" class="flex items-center gap-2 flex-wrap">
+                                <!-- 8 boxes -->
+                                <input type="text" maxlength="1" required class="multi-box-input w-10 h-10 text-center text-lg font-bold border border-slate-300 bg-white rounded-md shadow-sm uppercase placeholder-slate-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500">
+                                <input type="text" maxlength="1" required class="multi-box-input w-10 h-10 text-center text-lg font-bold border border-slate-300 bg-white rounded-md shadow-sm uppercase placeholder-slate-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500">
+                                <input type="text" maxlength="1" required class="multi-box-input w-10 h-10 text-center text-lg font-bold border border-slate-300 bg-white rounded-md shadow-sm uppercase placeholder-slate-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500">
+                                <input type="text" maxlength="1" required class="multi-box-input w-10 h-10 text-center text-lg font-bold border border-slate-300 bg-white rounded-md shadow-sm uppercase placeholder-slate-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500">
+                                <input type="text" maxlength="1" required class="multi-box-input w-10 h-10 text-center text-lg font-bold border border-slate-300 bg-white rounded-md shadow-sm uppercase placeholder-slate-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500">
+                                <input type="text" maxlength="1" required class="multi-box-input w-10 h-10 text-center text-lg font-bold border border-slate-300 bg-white rounded-md shadow-sm uppercase placeholder-slate-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500">
+                                <input type="text" maxlength="1" required class="multi-box-input w-10 h-10 text-center text-lg font-bold border border-slate-300 bg-white rounded-md shadow-sm uppercase placeholder-slate-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500">
+                                <input type="text" maxlength="1" required class="multi-box-input w-10 h-10 text-center text-lg font-bold border border-slate-300 bg-white rounded-md shadow-sm uppercase placeholder-slate-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500">
+                            </div>
+                        </div>
+                        <!-- Location Name -->
+                        <div class="md:col-span-2">
+                             <label for="location-name" class="block text-sm font-medium text-slate-600">Location Name</label>
+                            <input type="text" id="location-name" required class="mt-1 block w-full px-3 py-2 border border-slate-300 bg-white rounded-md shadow-sm placeholder-slate-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500 sm:text-sm">
+                        </div>
+                        <!-- KeySAM Label -->
+                        <div class="md:col-span-2">
+                             <label class="block text-sm font-medium text-slate-600 mb-2">KeySAM Label</label>
+                             <div class="flex items-center space-x-6">
+                                <div class="flex items-center">
+                                    <input id="keysam-reader-id-check" type="checkbox" checked class="h-4 w-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
+                                    <label for="keysam-reader-id-check" class="ml-2 text-sm text-slate-700">Reader ID</label>
+                                </div>
+                                <div class="flex items-center">
+                                     <input id="keysam-prod-date-check" type="checkbox" checked class="h-4 w-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
+                                    <label for="keysam-prod-date-check" class="ml-2 text-sm text-slate-700">Production Date</label>
+                                </div>
+                             </div>
+                             <div id="custom-label-container" class="mt-2 hidden">
+                                <label for="custom-label-input" class="sr-only">Custom Label</label>
+                                <input type="text" id="custom-label-input" placeholder="Enter custom label info" class="block w-full px-3 py-2 border border-slate-300 bg-white rounded-md shadow-sm placeholder-slate-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500 sm:text-sm">
+                             </div>
+                        </div>
+                    </div>
+                     <!-- Action Buttons -->
+                    <div class="flex justify-end gap-4 pt-4">
+                        <button type="reset" class="px-4 py-2 border border-slate-300 text-sm font-medium rounded-md text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-400">Reset</button>
+                        <button type="submit" class="px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-sky-600 hover:bg-sky-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-sky-500">Create Reader ID</button>
+                    </div>
+                </form>
+
+                 <!-- Created Reader IDs Table -->
+                <div class="mt-12">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-xl font-semibold text-slate-800">Created Reader IDs</h3>
+                        <button id="send-to-job-listing-btn" class="hidden px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">
+                            Send to Job Listing
+                        </button>
+                    </div>
+                    <div id="reader-ids-table-container" class="overflow-x-auto bg-white rounded-lg border border-slate-200 hidden shadow table-fixed-height custom-scrollbar">
+                        <table class="min-w-full divide-y divide-slate-200">
+                            <thead class="bg-slate-50 sticky top-0">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Reader ID</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Location Name</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Template</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Machine Code</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">KeySAM Label</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Created</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reader-ids-table-body" class="bg-white divide-y divide-slate-200">
+                                <!-- Rows will be injected here -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <p id="no-reader-ids-message" class="text-center text-slate-500 py-8">No Reader IDs created yet.</p>
+                </div>
+
+            </div>
+        </main>
+    </div>
+    
+    <!-- KeySAM Job Status Screen -->
+    <div id="key-sam-job-status-screen" class="w-full h-screen flex flex-col hidden">
+        <!-- Sticky Header -->
+        <header class="sticky top-0 z-40 w-full bg-sky-100/80 backdrop-blur-md border-b border-sky-200 flex-shrink-0">
+            <div class="max-w-7xl mx-auto px-4 sm:px-8 flex justify-between items-center h-20">
+                <div class="flex items-center gap-4">
+                    <img src="https://images.seeklogo.com/logo-png/53/3/touch-n-go-logo-png_seeklogo-534257.png" alt="Logo" class="h-10">
+                    <h1 class="text-2xl sm:text-3xl font-bold text-slate-900">Key Injection Module - KeySAM Job Status</h1>
+                </div>
+                <button class="home-button px-4 py-2 border border-transparent text-sm font-medium rounded-md text-slate-700 bg-slate-200 hover:bg-slate-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-sky-50 focus:ring-slate-400 w-full sm:w-auto max-w-[120px] flex items-center justify-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                      <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" />
+                    </svg>
+                    Home
+                </button>
+            </div>
+        </header>
+        <!-- Main Content -->
+        <main class="flex-grow p-4 sm:p-8 max-w-7xl mx-auto w-full min-h-0">
+            <div class="bg-white bg-opacity-60 form-container p-6 sm:p-8 rounded-lg shadow-2xl h-full flex flex-row gap-6">
+                 <!-- Job Running Status Dashboard -->
+                <div id="job-running-status-dashboard" class="hidden p-6 border border-sky-200 rounded-lg bg-slate-50 w-1/4 flex-shrink-0 flex flex-col">
+                    <h3 class="text-xl font-semibold text-slate-800 mb-4">Job Running Status</h3>
+                    <div class="flex flex-col text-sm text-slate-600 mb-6 gap-2">
+                        <p><strong>Total Reader IDs:</strong> <span id="total-reader-ids-status">0</span></p>
+                        <p><strong>Job Started:</strong> <span id="job-started-time">N/A</span></p>
+                        <p><strong>Job End:</strong> <span id="job-end-time">N/A</span></p>
+                    </div>
+
+                    <!-- Status Boxes -->
+                    <div class="grid grid-cols-2 gap-4 text-center mb-6">
+                        <div class="p-4 bg-white rounded-lg border border-slate-200">
+                            <p class="text-2xl font-bold text-sky-600" id="status-total">0</p>
+                            <p class="text-sm text-slate-500">Total</p>
+                        </div>
+                        <div class="p-4 bg-white rounded-lg border border-slate-200">
+                            <p class="text-2xl font-bold text-green-600" id="status-good">0</p>
+                            <p class="text-sm text-slate-500">Good</p>
+                        </div>
+                        <div class="p-4 bg-white rounded-lg border border-slate-200">
+                            <p class="text-2xl font-bold text-red-600" id="status-faulty">0</p>
+                            <p class="text-sm text-slate-500">Faulty</p>
+                        </div>
+                        <div class="p-4 bg-white rounded-lg border border-slate-200">
+                            <p class="text-2xl font-bold text-yellow-600" id="status-processing">0</p>
+                            <p class="text-sm text-slate-500">Processing</p>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bars -->
+                    <div class="space-y-4 mt-auto">
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span class="text-sm font-medium text-slate-700">Current Card Progress</span>
+                                <span class="text-sm font-medium text-slate-700" id="current-card-percentage">0%</span>
+                            </div>
+                            <div class="w-full bg-slate-200 rounded-full h-2.5">
+                                <div id="current-card-progress-bar" class="bg-yellow-400 h-2.5 rounded-full" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span class="text-sm font-medium text-slate-700">Total Progress</span>
+                                <span class="text-sm font-medium text-slate-700" id="total-progress-percentage">0%</span>
+                            </div>
+                            <div class="w-full bg-slate-200 rounded-full h-4">
+                                <div id="total-progress-bar" class="bg-sky-600 h-4 rounded-full" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Job Listing -->
+                <div class="w-3/4 flex flex-col">
+                    <h3 class="text-xl font-semibold text-slate-800 mb-4 flex-shrink-0">Job Listing</h3>
+                    <div class="flex-grow overflow-y-auto custom-scrollbar min-h-0">
+                        <div id="job-status-table-container" class="overflow-x-auto bg-white rounded-lg border border-slate-200 shadow hidden">
+                            <table class="min-w-full divide-y divide-slate-200">
+                                <thead class="bg-slate-50 sticky top-0 z-10">
+                                    <tr>
+                                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Reader ID</th>
+                                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Machine Code</th>
+                                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Template</th>
+                                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Created</th>
+                                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="job-status-table-body" class="bg-white divide-y divide-slate-200">
+                                    <!-- Rows will be injected here -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <p id="no-jobs-message" class="text-center text-slate-500 py-8">No jobs in the listing.</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Template Creation Screen -->
+    <div id="template-creation-screen" class="w-full min-h-screen hidden">
+         <!-- Sticky Header -->
+         <header class="sticky top-0 z-40 w-full bg-sky-100/80 backdrop-blur-md border-b border-sky-200">
+            <div class="max-w-5xl mx-auto px-4 sm:px-8 flex justify-between items-center h-20">
+                <div class="flex items-center gap-4">
+                    <img src="https://images.seeklogo.com/logo-png/53/3/touch-n-go-logo-png_seeklogo-534257.png" alt="Logo" class="h-10">
+                    <h1 class="text-2xl sm:text-3xl font-bold text-slate-900">Key Injection Module - Template Creation</h1>
+                </div>
+                <button class="home-button px-4 py-2 border border-transparent text-sm font-medium rounded-md text-slate-700 bg-slate-200 hover:bg-slate-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-sky-50 focus:ring-slate-400 w-full sm:w-auto max-w-[120px] flex items-center justify-center gap-2">
+                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                      <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" />
+                    </svg>
+                    Home
+                </button>
+            </div>
+        </header>
+        <!-- Main Content -->
+        <main class="p-4 sm:p-8 max-w-5xl mx-auto">
+            <div class="bg-white bg-opacity-60 form-container p-6 sm:p-8 rounded-lg shadow-2xl">
+                <form id="template-form" class="space-y-6">
+                    <!-- Template Name -->
+                    <div>
+                        <label for="template-name" class="block text-sm font-medium text-slate-600">Template Name</label>
+                        <input type="text" id="template-name" required class="mt-1 block w-full px-3 py-2 border border-slate-300 bg-white rounded-md shadow-sm placeholder-slate-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500 sm:text-sm">
+                    </div>
+                     <!-- Type -->
+                    <div>
+                        <label for="template-type" class="block text-sm font-medium text-slate-600">Type</label>
+                        <select id="template-type" class="mt-1 block w-full px-3 py-2 border border-slate-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-sky-500 focus:border-sky-500 sm:text-sm">
+                            <option>Live</option>
+                            <option>Dev</option>
+                        </select>
+                    </div>
+                    <!-- Description -->
+                    <div>
+                        <label for="template-description" class="block text-sm font-medium text-slate-600">Description</label>
+                        <textarea id="template-description" rows="3" class="mt-1 block w-full px-3 py-2 border border-slate-300 bg-white rounded-md shadow-sm placeholder-slate-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500 sm:text-sm"></textarea>
+                    </div>
+                    <!-- Host Authentication Timeout -->
+                    <div>
+                        <label for="host-auth-timeout" class="block text-sm font-medium text-slate-600">Host Authentication Timeout</label>
+                        <select id="host-auth-timeout" class="mt-1 block w-full px-3 py-2 border border-slate-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-sky-500 focus:border-sky-500 sm:text-sm">
+                            <option>0 hours</option>
+                            <option>24 hours</option>
+                        </select>
+                    </div>
+                    <!-- Profile Selection -->
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600">Profile Selection</label>
+                        <div id="profile-selection-container" class="mt-2 p-3 bg-slate-50 border border-slate-300 rounded-md max-h-60 overflow-y-auto custom-scrollbar space-y-2">
+                            <!-- Profile checkboxes will be injected here by JS -->
+                        </div>
+                    </div>
+                    <!-- Function Access Table -->
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600">Function Access Table</label>
+                        <div id="fat-selection-container" class="mt-2 p-3 bg-slate-50 border border-slate-300 rounded-md max-h-60 overflow-y-auto custom-scrollbar space-y-2">
+                             <!-- FAT checkboxes will be injected here by JS -->
+                        </div>
+                    </div>
+                    <!-- Action Buttons -->
+                    <div class="flex justify-end gap-4 pt-4">
+                        <button type="button" id="preview-template-button" class="px-4 py-2 border border-slate-300 text-sm font-medium rounded-md text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-400">Preview</button>
+                        <button type="reset" class="px-4 py-2 border border-slate-300 text-sm font-medium rounded-md text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-400">Reset</button>
+                        <button type="submit" class="px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-sky-600 hover:bg-sky-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-sky-500">Save Template</button>
+                    </div>
+                </form>
+                
+                <!-- Created Templates Table -->
+                <div class="mt-12">
+                    <h3 class="text-xl font-semibold text-slate-800 mb-4">Created Templates</h3>
+                    <div id="templates-table-container" class="overflow-x-auto bg-white rounded-lg border border-slate-200 hidden shadow">
+                        <table class="min-w-full divide-y divide-slate-200">
+                            <thead class="bg-slate-50">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Template Name</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Type</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Description</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Created</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="templates-table-body" class="bg-white divide-y divide-slate-200">
+                                <!-- Rows will be injected here -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <p id="no-templates-message" class="text-center text-slate-500 py-8">No templates created yet.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- SPID Creation Screen -->
+    <div id="spid-creation-screen" class="w-full min-h-screen hidden">
+         <!-- Sticky Header -->
+         <header class="sticky top-0 z-40 w-full bg-sky-100/80 backdrop-blur-md border-b border-sky-200">
+            <div class="max-w-4xl mx-auto px-4 sm:px-8 flex justify-between items-center h-20">
+                 <div class="flex items-center gap-4">
+                    <img src="https://images.seeklogo.com/logo-png/53/3/touch-n-go-logo-png_seeklogo-534257.png" alt="Logo" class="h-10">
+                    <h1 class="text-2xl sm:text-3xl font-bold text-slate-900">Key Injection Module - SPID Creation</h1>
+                </div>
+                <button class="home-button px-4 py-2 border border-transparent text-sm font-medium rounded-md text-slate-700 bg-slate-200 hover:bg-slate-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-sky-50 focus:ring-slate-400 w-full sm:w-auto max-w-[120px] flex items-center justify-center gap-2">
+                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                      <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" />
+                    </svg>
+                    Home
+                </button>
+            </div>
+        </header>
+        <!-- Main Content -->
+        <main class="p-4 sm:p-8 max-w-4xl mx-auto">
+            <div class="bg-white bg-opacity-60 form-container p-6 sm:p-8 rounded-lg shadow-2xl">
+                <form id="spid-form" class="space-y-6 max-w-lg mx-auto">
+                    <!-- SPID -->
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600 mb-1">SPID (Service Provider ID)</label>
+                        <div class="flex items-center gap-2">
+                           <input type="text" id="spid-1" maxlength="1" required class="spid-input w-10 h-10 text-center text-lg font-bold border border-slate-300 bg-white rounded-md shadow-sm uppercase placeholder-slate-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500">
+                           <input type="text" id="spid-2" maxlength="1" required class="spid-input w-10 h-10 text-center text-lg font-bold border border-slate-300 bg-white rounded-md shadow-sm uppercase placeholder-slate-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500">
+                        </div>
+                    </div>
+                    <!-- SPID Name -->
+                    <div>
+                        <label for="spid-name" class="block text-sm font-medium text-slate-600">SPID Name</label>
+                        <input type="text" id="spid-name" required class="mt-1 block w-full px-3 py-2 border border-slate-300 bg-white rounded-md shadow-sm placeholder-slate-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500 sm:text-sm">
+                    </div>
+                     <!-- Transaction Type -->
+                    <div>
+                        <label for="transaction-type" class="block text-sm font-medium text-slate-600">Transaction Type</label>
+                        <select id="transaction-type" class="mt-1 block w-full px-3 py-2 border border-slate-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-sky-500 focus:border-sky-500 sm:text-sm">
+                            <option>Payment</option>
+                            <option>Reload</option>
+                            <option>Payment & Reload</option>
+                        </select>
+                    </div>
+                    <!-- Merchant Key File -->
+                     <div>
+                        <label for="merchant-key-file" class="block text-sm font-medium text-slate-600">Merchant Key File</label>
+                         <input type="file" id="merchant-key-file" class="mt-1 block w-full text-sm text-slate-500
+                          file:mr-4 file:py-2 file:px-4
+                          file:rounded-md file:border-0
+                          file:text-sm file:font-semibold
+                          file:bg-sky-100 file:text-sky-700
+                          hover:file:bg-sky-200">
+                         <p class="mt-1 text-xs text-slate-500">Browse file from source, local, or SharePoint.</p>
+                    </div>
+                    <!-- Action Buttons -->
+                    <div class="flex justify-end gap-4 pt-4">
+                        <button type="reset" class="px-4 py-2 border border-slate-300 text-sm font-medium rounded-md text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-400">Reset</button>
+                        <button type="submit" class="px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-sky-600 hover:bg-sky-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-sky-500">Create SPID</button>
+                    </div>
+                </form>
+
+                <!-- Created SPIDs Table -->
+                <div class="mt-12">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-xl font-semibold text-slate-800">Created SPIDs</h3>
+                        <div id="export-all-container" class="relative hidden">
+                             <button id="export-all-button" type="button" class="px-4 py-2 border border-slate-300 text-sm font-medium rounded-md text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-400 flex items-center gap-2">
+                                Export All
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div id="export-all-dropdown" class="origin-top-right absolute right-0 mt-2 w-40 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 focus:outline-none hidden">
+                                <div class="py-1" role="none">
+                                    <a href="#" id="export-all-pdf" class="text-slate-700 block px-4 py-2 text-sm hover:bg-slate-100" role="menuitem">Save as PDF</a>
+                                    <a href="#" id="export-all-excel" class="text-slate-700 block px-4 py-2 text-sm hover:bg-slate-100" role="menuitem">Save as Excel</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="spids-table-container" class="overflow-x-auto bg-white rounded-lg border border-slate-200 hidden shadow">
+                        <table class="min-w-full divide-y divide-slate-200">
+                            <thead class="bg-slate-50">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">SPID</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">SPID Name</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Transaction Type</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Key File</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Created</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="spids-table-body" class="bg-white divide-y divide-slate-200">
+                                <!-- Rows will be injected here -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <p id="no-spids-message" class="text-center text-slate-500 py-8">No SPIDs created yet.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <!-- Preview Modal -->
+    <div id="preview-modal" class="fixed inset-0 bg-slate-900 bg-opacity-50 flex items-center justify-center p-4 hidden z-50 transition-opacity duration-300">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl p-6 border border-slate-200">
+            <div class="flex justify-between items-center mb-4 pb-4 border-b border-slate-200">
+                <h3 id="modal-title" class="text-xl font-semibold text-slate-900">Preview</h3>
+                <button id="close-modal-button" class="text-slate-400 hover:text-slate-600 text-3xl leading-none">&times;</button>
+            </div>
+            <div id="modal-content" class="text-slate-700 text-sm space-y-2"></div>
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Screen elements
+            const loginScreen = document.getElementById('login-screen');
+            const moduleDashboard = document.getElementById('module-dashboard');
+            const createJobScreen = document.getElementById('create-job-screen');
+            const newInjectionScreen = document.getElementById('new-injection-screen');
+            const templateCreationScreen = document.getElementById('template-creation-screen');
+            const spidCreationScreen = document.getElementById('spid-creation-screen');
+            const keySamJobStatusScreen = document.getElementById('key-sam-job-status-screen');
+
+
+            // Login form elements
+            const loginForm = document.getElementById('login-form');
+            const logoutButton = document.getElementById('logout-button');
+            const errorMessage = document.getElementById('error-message');
+            const usernameInput = document.getElementById('username');
+            const passwordInput = document.getElementById('password');
+            
+            // Dashboard cards
+            const createJobCard = document.getElementById('create-job-card');
+            const templateCreationCard = document.getElementById('template-creation-card');
+            const spidCreationCard = document.getElementById('spid-creation-card');
+            const newInjectionCard = document.getElementById('new-injection-card');
+            const jobStatusCard = document.getElementById('job-status-card');
+
+
+            // Navigation buttons
+            const homeButtons = document.querySelectorAll('.home-button');
+
+            // Template Creation elements
+            const templateForm = document.getElementById('template-form');
+            const templatesTableBody = document.getElementById('templates-table-body');
+            const noTemplatesMessage = document.getElementById('no-templates-message');
+            const templatesTableContainer = document.getElementById('templates-table-container');
+            
+            // SPID Creation elements
+            const spidForm = document.getElementById('spid-form');
+            const spidInputs = document.querySelectorAll('.spid-input');
+            const spidsTableBody = document.getElementById('spids-table-body');
+            const noSpidsMessage = document.getElementById('no-spids-message');
+            const spidsTableContainer = document.getElementById('spids-table-container');
+            const exportAllContainer = document.getElementById('export-all-container');
+            const exportAllButton = document.getElementById('export-all-button');
+            const exportAllDropdown = document.getElementById('export-all-dropdown');
+            const exportAllPdfButton = document.getElementById('export-all-pdf');
+            const exportAllExcelButton = document.getElementById('export-all-excel');
+
+            // New Injection elements
+            const readerIdForm = document.getElementById('reader-id-form');
+            const newInjectionSelectTemplate = document.getElementById('new-injection-select-template');
+            const newInjectionPreviewTemplateBtn = document.getElementById('new-injection-preview-template');
+            const newInjectionSelectSpid = document.getElementById('new-injection-select-spid');
+            const readerIdsTableBody = document.getElementById('reader-ids-table-body');
+            const noReaderIdsMessage = document.getElementById('no-reader-ids-message');
+            const readerIdsTableContainer = document.getElementById('reader-ids-table-container');
+            const readerIdCheckbox = document.getElementById('keysam-reader-id-check');
+            const customLabelContainer = document.getElementById('custom-label-container');
+            const sendToJobListingBtn = document.getElementById('send-to-job-listing-btn');
+            const rememberMachineCodeCheck = document.getElementById('remember-machine-code-check');
+            const machineCodeInputs = document.querySelectorAll('#machine-code-container input');
+
+            // KeySAM Job Status elements
+            const jobStatusTableContainer = document.getElementById('job-status-table-container');
+            const jobStatusTableBody = document.getElementById('job-status-table-body');
+            const noJobsMessage = document.getElementById('no-jobs-message');
+            const jobRunningStatusDashboard = document.getElementById('job-running-status-dashboard');
+            const totalReaderIdsStatus = document.getElementById('total-reader-ids-status');
+            const jobStartedTime = document.getElementById('job-started-time');
+            const jobEndTime = document.getElementById('job-end-time');
+            const statusTotal = document.getElementById('status-total');
+            const statusGood = document.getElementById('status-good');
+            const statusFaulty = document.getElementById('status-faulty');
+            const statusProcessing = document.getElementById('status-processing');
+            const currentCardPercentage = document.getElementById('current-card-percentage');
+            const currentCardProgressBar = document.getElementById('current-card-progress-bar');
+            const totalProgressPercentage = document.getElementById('total-progress-percentage');
+            const totalProgressBar = document.getElementById('total-progress-bar');
+
+
+            // Modal elements
+            const previewModal = document.getElementById('preview-modal');
+            const closeModalButton = document.getElementById('close-modal-button');
+            const modalTitle = document.getElementById('modal-title');
+            const modalContent = document.getElementById('modal-content');
+            const previewTemplateButton = document.getElementById('preview-template-button');
+
+
+            const allScreens = [moduleDashboard, createJobScreen, templateCreationScreen, spidCreationScreen, newInjectionScreen, keySamJobStatusScreen];
+
+            // --- State ---
+            let templatesData = [];
+            let spidsData = [];
+            let readerIdsData = [];
+            let jobListingData = [];
+            let jobSimulationInterval = null;
+
+
+            // --- Hardcoded credentials ---
+            const MOCK_USER = 'admin';
+            const MOCK_PASS = 'password';
+
+            // --- Data for checkboxes ---
+            const profileData = [
+                "P1 - ATM - ATM-DEV", "P3 - PARKING - PARKING-DEV", "P1 - RETAIL - RETAIL-LIVE", "P4 - RETAIL/RELOAD - RETAIL/RELOAD-LIVE",
+                "P1 - ATM - ATM-LIVE", "P2 - BUS - CBS - CBS-DEV", "P2 - BUS - NBTS - NBTS-DEV_V4", "P20 - CARD TEST - CARD TEST-KEYA",
+                "P21 - CARD TEST - CARD TEST-KEYB", "P4 - RETAIL/RELOAD - RETAIL/RELOAD-DEV", "P5 - RAIL - AFC-DEV", "P5 - RAIL - LRT-AFC-LIVE",
+                "P3 - PARKING - PARKING-LIVE", "P8 - TOLL - TOLL-Dev", "P23 - JPN INITIALIZER - JPN-INIT-DEV", "P22 - JPN INITIALIZER - JPN-INIT-DEV",
+                "P7 - ERL - ERL-AFC-LIVE", "P8 - TOLL - TOLL-Live", "P7 - ERL - ERL-AFC-DEV", "P3 - PARKING - PARKING-AR-DEV",
+                "P2 - BUS - VALIDATOR - NBTS-VALIDATOR-LIVE", "P1 - ATM - ATM-LIVE-test", "P7 - ERL - ERL-AFC-LIVE-NOREFUND", "P7 - ERL - ERL-AFC-DEV-NOREFUND",
+                "P1 - RETAIL - RETAIL-DEV", "P2 - BUS - RAPIDKUANTAN-DEV", "P5 - RAIL - LRT-AFC-DEV", "P3 - PARKING - PARKING-LIVE-AR",
+                "P7 - ERL - ERL-AFC-LIVE-NOREFIND-SP", "P14 - TNG READER - TnGReader Test-KeyA", "P15 - TNG READER - TnGReader Test-KeyB",
+                "P2 - BUS - RAPIDKUANTAN-LIVE", "P7 - ERL - ERL-LIVE-NOREFUND-AR", "P7 - ERL - ERL-DEV-NOREFUND-AR", "P30 - RETAIL - WATSON-ADHOC-LIVE",
+                "P10 - TOLL - STAGE2-LIVE", "P10 - TOLL - STAGE2-DEV", "P2 - BUS - NBTS-LIVE_V4", "P24 - RELOAD - OTA-RELOAD-DEV",
+                "P8 - TOLL - TOLL-DEV-AR", "P8 - TOLL - TOLL-LIVE-AR", "P19 - MRT - MRT-OTP-DEV", "P11 - MRT - MRT-TG-DEV",
+                "P16 - MRT - MRT-TVM-DEV", "P2 - BUS - BUS-SP-DEV", "P2 - BUS - BUS-SP-LIVE", "P6 - KTM - KTM-LIVE", "P6 - KTM - KTM-DEV",
+                "P17 - MRT - MRT-TVM-USAGE-DEV", "P18 - MRT - MRT-OTP-USAGE-DEV", "P12 - MRT - MRT-TG-USAGE-DEV", "P2 - BUS - PANORAMA-SP-LIVE",
+                "P2 - BUS - PANORAMA-SP-DEV", "P13 - MRT - MRT-FB-DEV", "P18 - MRT - MRT-OTP-USAGE-LIVE", "P3 - MRT - MRT-PNR-USAGE-DEV",
+                "P17 - MRT - MRT-TVM-USAGE-LIVE", "P12 - MRT - MRT-TG-USAGE-LIVE", "P16 - MRT - MRT-TVM-LIVE", "P3 - MRT - MRT-PNR-USAGE-LIVE",
+                "P11 - MRT - MRT-TG-LIVE", "P25 - MRT - MRT-HHV-DEV", "P19 - MRT - MRT-OTP-LIVE", "P13 - MRT - MRT-FB-LIVE", "P25 - MRT - MRT-HHV-LIVE",
+                "P3 - PARKING - PnR-Validator-Dev", "P3 - PARKING - PnR-Validator-LIVE", "P6 - KTM - KTM-GATE-DEV", "P6 - KTM - KTM-GATE-LIVE",
+                "P1 - TERMINAL - CHANGE-USERCAT", "P32 - EXTENDED MEMORY - KeyB-2K-Dev", "P31 - EXTENDED MEMORY - KeyA-2K-Dev",
+                "P7 - ERL - ERL-AFC-DEV-NOREFUND-SP", "P26 - JPN QC BAS BERGERAK - JPN-QC-DEV", "P26 - JPN QC BAS BERGERAK - JPN-QC-LIVE",
+                "P2 - BUS - BUS-OPEN-LIVE", "P2 - BUS - BUS-OPEN-DEV", "P2 - BUS - BUS-CLOSE-LIVE", "P2 - BUS - BUS-CLOSE-DEV", "P6 - RAIL - RAIL-USAGE-LIVE"
+            ];
+            
+            const fatData = [
+                "SDM Authentication", "Generate Online Session Key", "Generate Online MAC", "Verify Online MAC", "Encrypt Online Message",
+                "Decrypt Online Message", "Host Authentication", "Host Authentication Timeout", "Generate Cryptogram", "Generate MAC",
+                "Generate Online Instruction", "Generate Online Login Response", "Key B Unprotected"
+            ];
+
+            // --- Function to populate checkboxes ---
+            function populateCheckboxes(containerId, data) {
+                const container = document.getElementById(containerId);
+                container.innerHTML = ''; // Clear existing
+                data.forEach((item, index) => {
+                    const id = `${containerId}-${index}`;
+                    const checkboxWrapper = document.createElement('div');
+                    checkboxWrapper.className = 'flex items-center';
+                    
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.id = id;
+                    checkbox.className = 'h-4 w-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500';
+
+                    const label = document.createElement('label');
+                    label.htmlFor = id;
+                    label.textContent = item;
+                    label.className = 'ml-3 block text-sm text-slate-700';
+
+                    checkboxWrapper.appendChild(checkbox);
+                    checkboxWrapper.appendChild(label);
+                    container.appendChild(checkboxWrapper);
+                });
+            }
+
+            // --- Functions to render tables ---
+            function renderTemplatesTable() {
+                templatesTableBody.innerHTML = '';
+                if (templatesData.length === 0) {
+                    templatesTableContainer.classList.add('hidden');
+                    noTemplatesMessage.classList.remove('hidden');
+                } else {
+                    templatesTableContainer.classList.remove('hidden');
+                    noTemplatesMessage.classList.add('hidden');
+
+                    templatesData.forEach((template, index) => {
+                        const row = document.createElement('tr');
+                        row.className = 'hover:bg-slate-50';
+                        row.innerHTML = `
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900">${template.name}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600">${template.type}</td>
+                            <td class="px-6 py-4 text-sm text-slate-600 max-w-xs truncate" title="${template.description}">${template.description}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600">${template.created}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
+                                <div class="flex items-center gap-2">
+                                    <label class="relative inline-flex items-center cursor-pointer" title="Toggle Active">
+                                      <input type="checkbox" data-index="${index}" class="sr-only peer active-toggle" ${template.isActive ? 'checked' : ''}>
+                                      <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-sky-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-sky-600"></div>
+                                    </label>
+                                    <button data-index="${index}" class="p-2 rounded-md hover:bg-slate-200 text-slate-500 hover:text-slate-700 preview-button" title="Preview Template">
+                                        <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.432 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                    </button>
+                                    <button data-index="${index}" class="p-2 rounded-md hover:bg-slate-200 text-slate-500 hover:text-slate-700 pdf-button" title="Save as PDF">
+                                        <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m.75 12l3 3m0 0l3-3m-3 3v-6m-1.5-9H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" /></svg>
+                                    </button>
+                                     <button data-index="${index}" class="p-2 rounded-md hover:bg-slate-200 text-slate-500 hover:text-slate-700 excel-button" title="Save as Excel">
+                                        <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 01-1.125-1.125v-1.5c0-.621.504-1.125 1.125-1.125H6.75m13.5 0a1.125 1.125 0 001.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H17.25m-13.5 0h13.5m-13.5 0a1.125 1.125 0 01-1.125-1.125v-1.5c0-.621.504-1.125 1.125-1.125H6.75m13.5 0a1.125 1.125 0 001.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H17.25m-13.5 0h13.5m-13.5 0a1.125 1.125 0 01-1.125-1.125V7.125c0-.621.504-1.125 1.125-1.125h1.5c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504-1.125-1.125-1.125h-1.5m13.5-1.5a1.125 1.125 0 00-1.125-1.125h-1.5c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125h1.5c.621 0 1.125-.504 1.125-1.125v-1.5m-13.5 0a1.125 1.125 0 01-1.125-1.125V7.125c0-.621.504-1.125 1.125-1.125h1.5c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504-1.125-1.125-1.125h-1.5m13.5-1.5a1.125 1.125 0 00-1.125-1.125h-1.5c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125h1.5c.621 0 1.125-.504 1.125-1.125v-1.5z" /></svg>
+                                    </button>
+                                </div>
+                            </td>
+                        `;
+                        templatesTableBody.appendChild(row);
+                    });
+                }
+            }
+
+            function renderSpidsTable() {
+                spidsTableBody.innerHTML = '';
+                if (spidsData.length === 0) {
+                    spidsTableContainer.classList.add('hidden');
+                    noSpidsMessage.classList.remove('hidden');
+                    exportAllContainer.classList.add('hidden');
+                } else {
+                    spidsTableContainer.classList.remove('hidden');
+                    noSpidsMessage.classList.add('hidden');
+                    exportAllContainer.classList.remove('hidden');
+                    spidsData.forEach((spid, index) => {
+                        const row = document.createElement('tr');
+                        row.className = 'hover:bg-slate-50';
+                        row.innerHTML = `
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900">${spid.spid}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600">${spid.spidName}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600">${spid.transactionType}</td>
+                            <td class="px-6 py-4 text-sm text-slate-600 max-w-xs truncate" title="${spid.fileName}">${spid.fileName}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600">${spid.created}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
+                                <div class="flex items-center gap-2">
+                                    <button data-index="${index}" class="p-2 rounded-md hover:bg-slate-200 text-slate-500 hover:text-slate-700 spid-preview-button" title="Preview SPID">
+                                        <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.432 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                    </button>
+                                    <div class="relative inline-block text-left">
+                                        <div>
+                                            <button type="button" class="p-2 rounded-md hover:bg-slate-200 text-slate-500 hover:text-slate-700 spid-save-button" title="Save SPID">
+                                               <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
+                                            </button>
+                                        </div>
+                                        <div class="origin-top-right absolute right-0 bottom-full mb-2 w-40 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 focus:outline-none hidden spid-save-dropdown">
+                                            <div class="py-1" role="none">
+                                                <a href="#" data-index="${index}" class="text-slate-700 block px-4 py-2 text-sm hover:bg-slate-100 spid-pdf-button" role="menuitem">Save as PDF</a>
+                                                <a href="#" data-index="${index}" class="text-slate-700 block px-4 py-2 text-sm hover:bg-slate-100 spid-excel-button" role="menuitem">Save as Excel</a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        `;
+                        spidsTableBody.appendChild(row);
+                    });
+                }
+            }
+
+            function renderReaderIdsTable() {
+                readerIdsTableBody.innerHTML = '';
+                 if (readerIdsData.length === 0) {
+                    readerIdsTableContainer.classList.add('hidden');
+                    noReaderIdsMessage.classList.remove('hidden');
+                    sendToJobListingBtn.classList.add('hidden');
+                } else {
+                    readerIdsTableContainer.classList.remove('hidden');
+                    noReaderIdsMessage.classList.add('hidden');
+                    sendToJobListingBtn.classList.remove('hidden');
+                     readerIdsData.forEach(item => {
+                        const row = document.createElement('tr');
+                        row.className = 'hover:bg-slate-50';
+                        row.innerHTML = `
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900">${item.readerId}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600">${item.locationName}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600">${item.templateName}</td>
+                             <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600 font-mono">${item.machineCode}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600">${item.keySamLabel}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600">${item.created}</td>
+                        `;
+                        readerIdsTableBody.appendChild(row);
+                    });
+                }
+            }
+            
+            function renderJobStatusTable() {
+                jobStatusTableBody.innerHTML = '';
+                if (jobListingData.length === 0) {
+                    jobStatusTableContainer.classList.add('hidden');
+                    noJobsMessage.classList.remove('hidden');
+                } else {
+                    jobStatusTableContainer.classList.remove('hidden');
+                    noJobsMessage.classList.add('hidden');
+                    jobListingData.forEach(job => {
+                        const row = document.createElement('tr');
+                        row.className = 'hover:bg-slate-50';
+                        row.innerHTML = `
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900">${job.readerId}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600 font-mono">${job.machineCode}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600">${job.templateName}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600">${job.created}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
+                                    Pending
+                                </span>
+                            </td>
+                        `;
+                        jobStatusTableBody.appendChild(row);
+                    });
+                }
+            }
+
+            // --- Populate the checkboxes on load ---
+            populateCheckboxes('profile-selection-container', profileData);
+            populateCheckboxes('fat-selection-container', fatData);
+
+            // --- Screen Navigation Logic ---
+            function showScreen(screenToShow) {
+                allScreens.forEach(screen => screen.classList.add('hidden'));
+                loginScreen.classList.add('hidden');
+                document.body.classList.remove('flex', 'items-center', 'justify-center');
+                if (screenToShow) {
+                    screenToShow.classList.remove('hidden');
+                } else {
+                    loginScreen.classList.remove('hidden');
+                    document.body.classList.add('flex', 'items-center', 'justify-center');
+                }
+            }
+
+            loginForm.addEventListener('submit', (event) => {
+                event.preventDefault(); 
+                if (usernameInput.value === MOCK_USER && passwordInput.value === MOCK_PASS) {
+                    showScreen(moduleDashboard);
+                    errorMessage.classList.add('hidden');
+                } else {
+                    errorMessage.textContent = 'Invalid username or password.';
+                    errorMessage.classList.remove('hidden');
+                    loginForm.classList.add('animate-shake');
+                    setTimeout(() => loginForm.classList.remove('animate-shake'), 500);
+                }
+            });
+
+            logoutButton.addEventListener('click', () => {
+                showScreen(null);
+                usernameInput.value = '';
+                passwordInput.value = '';
+            });
+
+            createJobCard.addEventListener('click', () => showScreen(createJobScreen));
+            templateCreationCard.addEventListener('click', () => showScreen(templateCreationScreen));
+            spidCreationCard.addEventListener('click', () => showScreen(spidCreationScreen));
+            jobStatusCard.addEventListener('click', () => {
+                renderJobStatusTable();
+                showScreen(keySamJobStatusScreen);
+            });
+            newInjectionCard.addEventListener('click', () => {
+                populateNewInjectionDropdowns();
+                showScreen(newInjectionScreen);
+            });
+            
+            homeButtons.forEach(button => {
+                button.addEventListener('click', () => showScreen(moduleDashboard));
+            });
+            
+            // --- Form Logic ---
+            templateForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const templateNameInput = document.getElementById('template-name');
+                const name = templateNameInput.value.trim();
+                
+                if (!name) {
+                    templateNameInput.focus();
+                    templateNameInput.classList.add('border-red-500');
+                    setTimeout(() => templateNameInput.classList.remove('border-red-500'), 2000);
+                    return;
+                }
+
+                const newTemplate = {
+                    name: name,
+                    type: document.getElementById('template-type').value,
+                    description: document.getElementById('template-description').value.trim(),
+                    timeout: document.getElementById('host-auth-timeout').value,
+                    profiles: Array.from(document.querySelectorAll('#profile-selection-container input:checked')).map(cb => cb.nextElementSibling.textContent),
+                    fats: Array.from(document.querySelectorAll('#fat-selection-container input:checked')).map(cb => cb.nextElementSibling.textContent),
+                    created: new Date().toLocaleString('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(',', ''),
+                    isActive: false
+                };
+
+                templatesData.push(newTemplate);
+                renderTemplatesTable();
+                templateForm.reset();
+            });
+            
+            spidInputs.forEach((input, index) => {
+                input.addEventListener('input', (e) => {
+                    e.target.value = e.target.value.toUpperCase();
+                    if (e.target.value && index < spidInputs.length - 1) {
+                        spidInputs[index + 1].focus();
+                    }
+                });
+            });
+
+            spidForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const spid1 = document.getElementById('spid-1').value;
+                const spid2 = document.getElementById('spid-2').value;
+                const spidName = document.getElementById('spid-name').value;
+                
+                if(spid1 && spid2 && spidName) {
+                    const newSpid = {
+                        id: spidsData.length,
+                        spid: `${spid1}${spid2}`,
+                        spidName: spidName,
+                        transactionType: document.getElementById('transaction-type').value,
+                        fileName: document.getElementById('merchant-key-file').files[0]?.name || 'No file selected',
+                        created: new Date().toLocaleString('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(',', '')
+                    };
+                    spidsData.push(newSpid);
+                    renderSpidsTable();
+                    spidForm.reset();
+                } else {
+                    alert('Please fill out all required fields.');
+                }
+            });
+            
+            readerIdCheckbox.addEventListener('change', (e) => {
+                if (e.target.checked) {
+                    customLabelContainer.classList.add('hidden');
+                } else {
+                    customLabelContainer.classList.remove('hidden');
+                }
+            });
+
+            readerIdForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+
+                const getMultiBoxValue = (containerId) => {
+                    return Array.from(document.querySelectorAll(`#${containerId} input`)).map(input => input.value).join('');
+                };
+
+                const incrementAlphanumeric = (value) => {
+                    const trailingNumberMatch = value.match(/(\d+)$/);
+                    if (!trailingNumberMatch) return value; 
+                    const numberStr = trailingNumberMatch[1];
+                    const prefix = value.slice(0, -numberStr.length);
+                    const number = parseInt(numberStr, 10);
+                    const newNumberStr = (number + 1).toString().padStart(numberStr.length, '0');
+                    return prefix + newNumberStr;
+                };
+
+                const terminalId = getMultiBoxValue('terminal-id-container');
+                const initialLocationId = getMultiBoxValue('location-id-container');
+                const spidValue = newInjectionSelectSpid.value;
+                const quantity = parseInt(document.getElementById('quantity').value, 10) || 1;
+                const locationName = document.getElementById('location-name').value;
+                const templateName = newInjectionSelectTemplate.value;
+                
+                const readerIdChecked = document.getElementById('keysam-reader-id-check').checked;
+                const prodDateChecked = document.getElementById('keysam-prod-date-check').checked;
+                const customLabel = document.getElementById('custom-label-input').value.trim();
+
+                let keySamLabelParts = [];
+                if (readerIdChecked) {
+                    keySamLabelParts.push('Reader ID');
+                } else if(customLabel) {
+                    keySamLabelParts.push(customLabel);
+                }
+                if (prodDateChecked) {
+                    keySamLabelParts.push('Production Date');
+                }
+                const finalKeySamLabel = keySamLabelParts.join(' + ');
+
+                let startingMachineCode;
+                const allJobs = [...jobListingData, ...readerIdsData];
+
+                if (rememberMachineCodeCheck.checked && allJobs.length > 0) {
+                    const lastCode = allJobs[allJobs.length - 1].machineCode;
+                    startingMachineCode = incrementAlphanumeric(lastCode);
+                } else {
+                    startingMachineCode = getMultiBoxValue('machine-code-container');
+                }
+                
+                if (spidValue && terminalId.length === 3 && initialLocationId.length === 3 && startingMachineCode.length === 8 && quantity > 0 && locationName && templateName) {
+                    let currentLocationId = initialLocationId;
+                    let currentMachineCode = startingMachineCode;
+                    const creationTime = new Date().toLocaleString('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(',', '');
+
+                    for (let i = 0; i < quantity; i++) {
+                        const newReaderId = {
+                            readerId: `${spidValue}-${terminalId}-${currentLocationId}`,
+                            locationName: locationName,
+                            templateName: templateName,
+                            machineCode: currentMachineCode,
+                            keySamLabel: finalKeySamLabel,
+                            created: creationTime,
+                        };
+
+                        readerIdsData.push(newReaderId);
+
+                        currentLocationId = incrementAlphanumeric(currentLocationId);
+                        currentMachineCode = incrementAlphanumeric(currentMachineCode);
+                    }
+
+                    renderReaderIdsTable();
+                    document.getElementById('quantity').value = '';
+                    document.querySelectorAll('#terminal-id-container input, #location-id-container input').forEach(input => input.value = '');
+
+                    // Pre-fill the machine code for the next entry if remember is checked
+                    const updatedAllJobs = [...jobListingData, ...readerIdsData];
+                    if (rememberMachineCodeCheck.checked && updatedAllJobs.length > 0) {
+                        const nextMachineCodeToUse = updatedAllJobs[updatedAllJobs.length - 1].machineCode;
+                        const nextIncrementedCode = incrementAlphanumeric(nextMachineCodeToUse);
+                        nextIncrementedCode.split('').forEach((char, index) => {
+                            if (machineCodeInputs[index]) {
+                                machineCodeInputs[index].value = char;
+                            }
+                        });
+                    }
+
+                } else {
+                     if (startingMachineCode.length !== 8) {
+                        alert('Please enter a valid 8-character machine code.');
+                    } else {
+                        alert('Please fill out all fields correctly.');
+                    }
+                }
+            });
+
+
+            // --- Helper Functions ---
+            function setupMultiBoxInput(containerId) {
+                const container = document.getElementById(containerId);
+                const inputs = Array.from(container.querySelectorAll('input.multi-box-input'));
+                inputs.forEach((input, index) => {
+                    input.addEventListener('input', (e) => {
+                        e.target.value = e.target.value.toUpperCase();
+                        if (e.target.value && index < inputs.length - 1) {
+                            inputs[index + 1].focus();
+                        }
+                    });
+                    input.addEventListener('keydown', (e) => {
+                        if (e.key === 'Backspace' && !e.target.value && index > 0) {
+                            inputs[index - 1].focus();
+                        }
+                    });
+                });
+            }
+            
+            function toggleMachineCodeInputs(disabled) {
+                machineCodeInputs.forEach(input => {
+                    input.disabled = disabled;
+                    if (disabled) {
+                        input.classList.add('bg-slate-100', 'cursor-not-allowed');
+                    } else {
+                        input.classList.remove('bg-slate-100', 'cursor-not-allowed');
+                    }
+                });
+            }
+
+            rememberMachineCodeCheck.addEventListener('change', (e) => {
+                toggleMachineCodeInputs(e.target.checked);
+                if (!e.target.checked) {
+                    machineCodeInputs[0].focus();
+                }
+            });
+
+            function populateNewInjectionDropdowns() {
+                // Populate Templates
+                newInjectionSelectTemplate.innerHTML = '<option value="">-- Select an Active Template --</option>';
+                const activeTemplates = templatesData.filter(t => t.isActive);
+                if(activeTemplates.length > 0) {
+                    activeTemplates.forEach(template => {
+                        const option = document.createElement('option');
+                        option.value = template.name;
+                        option.textContent = template.name;
+                        newInjectionSelectTemplate.appendChild(option);
+                    });
+                } else {
+                     newInjectionSelectTemplate.innerHTML = '<option value="">No active templates found</option>';
+                }
+
+
+                // Populate SPIDs
+                newInjectionSelectSpid.innerHTML = '<option value="">-- Select a SPID --</option>';
+                 if(spidsData.length > 0) {
+                    spidsData.forEach(spid => {
+                        const option = document.createElement('option');
+                        option.value = spid.spid;
+                        option.textContent = `${spid.spid} - ${spid.spidName}`;
+                        newInjectionSelectSpid.appendChild(option);
+                    });
+                } else {
+                     newInjectionSelectSpid.innerHTML = '<option value="">No SPIDs created</option>';
+                }
+            }
+
+
+            // --- Event Delegation for Table Actions ---
+            templatesTableBody.addEventListener('click', (e) => {
+                const button = e.target.closest('button');
+                if (!button) return;
+
+                const index = button.dataset.index;
+                const template = templatesData[index];
+
+                if (button.classList.contains('preview-button')) {
+                    showTemplatePreview(template);
+                } else if (button.classList.contains('pdf-button')) {
+                    saveAsPdf(template);
+                } else if (button.classList.contains('excel-button')) {
+                    saveAsExcel(template);
+                }
+            });
+
+            templatesTableBody.addEventListener('change', (e) => {
+                if (e.target.classList.contains('active-toggle')) {
+                    const index = e.target.dataset.index;
+                    templatesData[index].isActive = e.target.checked;
+                }
+            });
+
+            spidsTableBody.addEventListener('click', (e) => {
+                e.preventDefault();
+                const target = e.target.closest('button, a');
+                if (!target) return;
+
+                const index = target.dataset.index;
+                const spid = spidsData[index];
+
+                if (target.classList.contains('spid-preview-button')) {
+                    showSpidPreview(spid);
+                } else if (target.classList.contains('spid-save-button')) {
+                    const dropdown = target.parentElement.nextElementSibling;
+                    dropdown.classList.toggle('hidden');
+                } else if (target.classList.contains('spid-pdf-button')) {
+                    saveSpidAsPdf(spid);
+                    target.closest('.spid-save-dropdown').classList.add('hidden');
+                } else if (target.classList.contains('spid-excel-button')) {
+                    saveSpidAsExcel(spid);
+                    target.closest('.spid-save-dropdown').classList.add('hidden');
+                }
+            });
+
+            document.addEventListener('click', (e) => {
+                 document.querySelectorAll('.spid-save-dropdown').forEach(dropdown => {
+                    if (!dropdown.previousElementSibling.contains(e.target) && !dropdown.contains(e.target)) {
+                        dropdown.classList.add('hidden');
+                    }
+                });
+                if (!exportAllButton.contains(e.target) && !exportAllDropdown.contains(e.target)) {
+                    exportAllDropdown.classList.add('hidden');
+                }
+            });
+            
+            // --- Send to Job Listing Logic ---
+            sendToJobListingBtn.addEventListener('click', () => {
+                if (readerIdsData.length === 0) {
+                    alert("There are no Reader IDs to send.");
+                    return;
+                }
+                jobListingData.push(...readerIdsData);
+                readerIdsData = [];
+                renderReaderIdsTable();
+                renderJobStatusTable();
+                startJobSimulation();
+                showScreen(keySamJobStatusScreen);
+            });
+
+
+            // --- Job Simulation Logic ---
+            function startJobSimulation() {
+                if (jobSimulationInterval) {
+                    clearInterval(jobSimulationInterval); 
+                }
+                if (jobListingData.length === 0) {
+                    jobRunningStatusDashboard.classList.add('hidden');
+                    return;
+                }
+
+                jobRunningStatusDashboard.classList.remove('hidden');
+
+                const totalJobs = jobListingData.length;
+                let processedCount = 0;
+                let goodCount = 0;
+                let faultyCount = 0;
+
+                // Reset UI
+                totalReaderIdsStatus.textContent = totalJobs;
+                jobStartedTime.textContent = new Date().toLocaleString();
+                jobEndTime.textContent = 'N/A';
+                statusTotal.textContent = totalJobs;
+                statusGood.textContent = 0;
+                statusFaulty.textContent = 0;
+                statusProcessing.textContent = 0;
+                totalProgressPercentage.textContent = '0%';
+                totalProgressBar.style.width = '0%';
+                currentCardPercentage.textContent = '0%';
+                currentCardProgressBar.style.width = '0%';
+                
+                jobStatusTableBody.querySelectorAll('tr').forEach(row => {
+                    const statusCell = row.cells[4]; 
+                    if (statusCell.textContent.trim() === 'Pending') {
+                        statusCell.innerHTML = `<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">Queued</span>`;
+                    }
+                });
+                
+                if (processedCount < totalJobs) {
+                    statusProcessing.textContent = 1;
+                }
+
+                jobSimulationInterval = setInterval(() => {
+                    if (processedCount >= totalJobs) {
+                        clearInterval(jobSimulationInterval);
+                        statusProcessing.textContent = 0;
+                        jobEndTime.textContent = new Date().toLocaleString();
+                        return;
+                    }
+
+                    // Simulate current card progress (visual flair)
+                    let currentProgress = 0;
+                    const currentCardInterval = setInterval(() => {
+                        currentProgress += 10;
+                        currentCardProgressBar.style.width = `${currentProgress}%`;
+                        currentCardPercentage.textContent = `${currentProgress}%`;
+                        if (currentProgress >= 100) {
+                            clearInterval(currentCardInterval);
+                        }
+                    }, 80);
+
+                    // Decide outcome
+                    const isGood = Math.random() > 0.05; // 95% chance of being good
+                    if (isGood) {
+                        goodCount++;
+                    } else {
+                        faultyCount++;
+                    }
+                    processedCount++;
+
+                    // Update UI
+                    statusGood.textContent = goodCount;
+                    statusFaulty.textContent = faultyCount;
+                    
+                    const totalPercentage = Math.round((processedCount / totalJobs) * 100);
+                    totalProgressBar.style.width = `${totalPercentage}%`;
+                    totalProgressPercentage.textContent = `${totalPercentage}%`;
+
+                    // Update the table row status
+                    const currentRow = jobStatusTableBody.rows[processedCount - 1];
+                    if (currentRow) {
+                         const statusCell = currentRow.cells[4];
+                         if(isGood){
+                            statusCell.innerHTML = `<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Completed</span>`;
+                         } else {
+                            statusCell.innerHTML = `<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">Faulty</span>`;
+                         }
+                    }
+                    
+                    if (processedCount >= totalJobs) {
+                        statusProcessing.textContent = 0;
+                    }
+
+                }, 1000); // Process one card every 1 second
+            }
+
+
+            // --- Export All Logic ---
+            exportAllButton.addEventListener('click', () => {
+                exportAllDropdown.classList.toggle('hidden');
+            });
+            exportAllPdfButton.addEventListener('click', (e) => {
+                e.preventDefault();
+                exportAllSpidsAsPdf();
+                exportAllDropdown.classList.add('hidden');
+            });
+            exportAllExcelButton.addEventListener('click', (e) => {
+                e.preventDefault();
+                exportAllSpidsAsExcel();
+                exportAllDropdown.classList.add('hidden');
+            });
+
+            // --- Modal and File Generation Logic ---
+            function showTemplatePreview(data) {
+                modalTitle.textContent = 'Template Preview';
+                modalContent.innerHTML = `
+                    <p><strong class="font-semibold text-slate-800 w-32 inline-block">Name:</strong> ${data.name || 'N/A'}</p>
+                    <p><strong class="font-semibold text-slate-800 w-32 inline-block">Type:</strong> ${data.type || 'N/A'}</p>
+                    <p><strong class="font-semibold text-slate-800 w-32 inline-block">Description:</strong> ${data.description || 'N/A'}</p>
+                    <p><strong class="font-semibold text-slate-800 w-32 inline-block">Timeout:</strong> ${data.timeout}</p>
+                    <div class="mt-4">
+                        <strong class="font-semibold text-slate-800">Selected Profiles (${data.profiles.length}):</strong>
+                        <div class="mt-1 p-2 bg-slate-50 border border-slate-200 rounded-md max-h-24 overflow-y-auto custom-scrollbar">
+                           ${data.profiles.length > 0 ? data.profiles.map(p => `<div>- ${p}</div>`).join('') : '<div>None</div>'}
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <strong class="font-semibold text-slate-800">Selected Functions (${data.fats.length}):</strong>
+                         <div class="mt-1 p-2 bg-slate-50 border border-slate-200 rounded-md max-h-24 overflow-y-auto custom-scrollbar">
+                           ${data.fats.length > 0 ? data.fats.map(f => `<div>- ${f}</div>`).join('') : '<div>None</div>'}
+                        </div>
+                    </div>
+                `;
+                previewModal.classList.remove('hidden');
+            }
+
+            function showSpidPreview(data) {
+                modalTitle.textContent = 'SPID Preview';
+                modalContent.innerHTML = `
+                    <p><strong class="font-semibold text-slate-800 w-32 inline-block">SPID:</strong> ${data.spid || 'N/A'}</p>
+                    <p><strong class="font-semibold text-slate-800 w-32 inline-block">SPID Name:</strong> ${data.spidName || 'N/A'}</p>
+                    <p><strong class="font-semibold text-slate-800 w-32 inline-block">Transaction Type:</strong> ${data.transactionType}</p>
+                    <p><strong class="font-semibold text-slate-800 w-32 inline-block">Key File:</strong> ${data.fileName}</p>
+                    <p><strong class="font-semibold text-slate-800 w-32 inline-block">Created:</strong> ${data.created}</p>
+                `;
+                previewModal.classList.remove('hidden');
+            }
+
+            previewTemplateButton.addEventListener('click', () => {
+                const formData = {
+                    name: document.getElementById('template-name').value,
+                    type: document.getElementById('template-type').value,
+                    description: document.getElementById('template-description').value,
+                    timeout: document.getElementById('host-auth-timeout').value,
+                    profiles: Array.from(document.querySelectorAll('#profile-selection-container input:checked')).map(cb => cb.nextElementSibling.textContent),
+                    fats: Array.from(document.querySelectorAll('#fat-selection-container input:checked')).map(cb => cb.nextElementSibling.textContent)
+                };
+                showTemplatePreview(formData);
+            });
+
+            newInjectionPreviewTemplateBtn.addEventListener('click', () => {
+                const selectedTemplateName = newInjectionSelectTemplate.value;
+                if (selectedTemplateName) {
+                    const template = templatesData.find(t => t.name === selectedTemplateName);
+                    if (template) {
+                        showTemplatePreview(template);
+                    } else {
+                        alert('Selected template not found.');
+                    }
+                } else {
+                    alert('Please select a template to preview.');
+                }
+            });
+
+            closeModalButton.addEventListener('click', () => previewModal.classList.add('hidden'));
+            previewModal.addEventListener('click', (e) => {
+                if (e.target === previewModal) {
+                    previewModal.classList.add('hidden');
+                }
+            });
+            
+            function saveAsPdf(template) {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                
+                let y = 15;
+                const line = (text, size = 10, weight = 'normal') => {
+                    doc.setFontSize(size);
+                    doc.setFont('helvetica', weight);
+                    doc.text(text, 10, y, { maxWidth: 190 });
+                    const splitText = doc.splitTextToSize(text, 190);
+                    y += (splitText.length * 5) + 2;
+                };
+
+                line(`Template: ${template.name}`, 16, 'bold');
+                y += 5;
+                
+                line(`Type: ${template.type}`, 12);
+                line(`Description: ${template.description}`, 12);
+                line(`Created: ${template.created}`, 12);
+                line(`Timeout: ${template.timeout}`, 12);
+                y += 5;
+
+                line('Profiles:', 14, 'bold');
+                template.profiles.forEach(p => line(`- ${p}`));
+                y += 5;
+                
+                line('Functions:', 14, 'bold');
+                template.fats.forEach(f => line(`- ${f}`));
+
+                doc.save(`${template.name.replace(/ /g, '_')}.pdf`);
+            }
+
+            function saveAsExcel(template) {
+                const wb = XLSX.utils.book_new();
+                
+                const wsData = [
+                    ["Template Name", template.name],
+                    ["Type", template.type],
+                    ["Description", template.description],
+                    ["Created", template.created],
+                    ["Timeout", template.timeout],
+                    [], 
+                    ["Profiles"],
+                    ...template.profiles.map(p => [p]),
+                    [], 
+                    ["Functions"],
+                    ...template.fats.map(f => [f])
+                ];
+                
+                const ws = XLSX.utils.aoa_to_sheet(wsData);
+                XLSX.utils.book_append_sheet(wb, ws, "Template Details");
+                XLSX.writeFile(wb, `${template.name.replace(/ /g, '_')}.xlsx`);
+            }
+
+             function saveSpidAsPdf(spid) {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                doc.setFontSize(16);
+                doc.text(`SPID Details: ${spid.spidName}`, 10, 15);
+                doc.setFontSize(12);
+                doc.text(`SPID: ${spid.spid}`, 10, 25);
+                doc.text(`Transaction Type: ${spid.transactionType}`, 10, 32);
+                doc.text(`Key File: ${spid.fileName}`, 10, 39);
+                doc.text(`Created: ${spid.created}`, 10, 46);
+                doc.save(`${spid.spidName.replace(/ /g, '_')}_${spid.spid}.pdf`);
+            }
+
+            function saveSpidAsExcel(spid) {
+                const wb = XLSX.utils.book_new();
+                const wsData = [
+                    ["SPID", spid.spid],
+                    ["SPID Name", spid.spidName],
+                    ["Transaction Type", spid.transactionType],
+                    ["Key File", spid.fileName],
+                    ["Created", spid.created]
+                ];
+                const ws = XLSX.utils.aoa_to_sheet(wsData);
+                XLSX.utils.book_append_sheet(wb, ws, "SPID Details");
+                XLSX.writeFile(wb, `${spid.spidName.replace(/ /g, '_')}_${spid.spid}.xlsx`);
+            }
+
+            function exportAllSpidsAsPdf() {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                let y = 15;
+
+                doc.setFontSize(18);
+                doc.text("All Created SPIDs", 10, y);
+                y += 10;
+
+                spidsData.forEach((spid, index) => {
+                    if (y > 270) { // Check for page break
+                        doc.addPage();
+                        y = 15;
+                    }
+                    doc.setFontSize(14);
+                    doc.text(`${index + 1}. SPID: ${spid.spid} (${spid.spidName})`, 10, y);
+                    y += 7;
+                    doc.setFontSize(10);
+                    doc.text(`   - Transaction Type: ${spid.transactionType}`, 12, y);
+                    y += 5;
+                    doc.text(`   - Key File: ${spid.fileName}`, 12, y);
+                    y += 5;
+                    doc.text(`   - Created: ${spid.created}`, 12, y);
+                    y += 10;
+                });
+                
+                doc.save('All_SPIDs.pdf');
+            }
+
+            function exportAllSpidsAsExcel() {
+                const wb = XLSX.utils.book_new();
+                const wsData = [
+                    ["SPID", "SPID Name", "Transaction Type", "Key File", "Created"],
+                    ...spidsData.map(spid => [
+                        spid.spid,
+                        spid.spidName,
+                        spid.transactionType,
+                        spid.fileName,
+                        spid.created
+                    ])
+                ];
+                const ws = XLSX.utils.aoa_to_sheet(wsData);
+                XLSX.utils.book_append_sheet(wb, ws, "All SPIDs");
+                XLSX.writeFile(wb, 'All_SPIDs.xlsx');
+            }
+
+            // --- Initial Setup ---
+            setupMultiBoxInput('terminal-id-container');
+            setupMultiBoxInput('location-id-container');
+            setupMultiBoxInput('machine-code-container');
+            toggleMachineCodeInputs(rememberMachineCodeCheck.checked);
+            renderTemplatesTable();
+            renderSpidsTable();
+            renderReaderIdsTable();
+            renderJobStatusTable();
+        });
+
+        // Add CSS for shake animation
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes shake {
+                0%, 100% { transform: translateX(0); }
+                10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); }
+                20%, 40%, 60%, 80% { transform: translateX(10px); }
+            }
+            .animate-shake {
+                animation: shake 0.5s ease-in-out;
+            }
+        `;
+        document.head.append(style);
+    </script>
+</body>
+</html>
+
